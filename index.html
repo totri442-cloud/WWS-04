@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>WWS Cover Delivery</title>
+    
+    <!-- THƯ VIỆN LÕI -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+    
+    <style>
+        /* CSS VARIABLES */
+        :root {
+            --bg-body: #F1F5F9; --bg-sidebar: #0F172A; --bg-header: #FFFFFF;
+            --bg-card: #FFFFFF; --text-main: #1E293B; --text-sec: #64748B;
+            --text-sidebar: #94A3B8; --text-sidebar-hover: #FFFFFF;
+            --color-primary: #0284C7; --color-success: #10B981; --color-danger: #EF4444;
+            --border-color: #CBD5E1; --input-bg: #F8FAFC;
+        }
+
+        body.dark-mode {
+            --bg-body: #0B0F19; --bg-sidebar: #050811; --bg-header: #1E293B;
+            --bg-card: #1E293B; --text-main: #F8FAFC; --text-sec: #94A3B8;
+            --text-sidebar: #64748B; --text-sidebar-hover: #FFFFFF;
+            --color-primary: #38BDF8; --border-color: #334155; --input-bg: #0F172A;
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; padding: 0; background: var(--bg-body); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; transition: background 0.3s; }
+
+        /* SIDEBAR */
+        .sidebar { width: 250px; background: var(--bg-sidebar); display: flex; flex-direction: column; flex-shrink: 0; z-index: 100; transition: 0.3s; }
+        .sidebar-logo { height: 65px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.1); letter-spacing: 0.5px; text-transform: uppercase; text-align: center; padding: 0 10px;}
+        .sidebar-menu { flex: 1; overflow-y: auto; padding: 12px 0; }
+        .menu-item { display: flex; align-items: center; padding: 13px 20px; color: var(--text-sidebar); text-decoration: none; cursor: pointer; transition: 0.2s; border-left: 4px solid transparent; font-size: 14px; font-weight: 500;}
+        .menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.06); color: var(--text-sidebar-hover); border-left-color: var(--color-primary); }
+        .menu-icon { margin-right: 12px; font-size: 17px; width: 22px; text-align: center; }
+        .sidebar-footer { padding: 15px; text-align: center; font-size: 11px; color: rgba(255,255,255,0.35); border-top: 1px solid rgba(255,255,255,0.1); font-weight: bold;}
+
+        /* MAIN WRAPPER */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* HEADER */
+        .header { height: 65px; background: var(--bg-header); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--border-color); flex-shrink: 0;}
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .header-title { font-size: 18px; font-weight: 700; color: var(--color-primary); margin-left: 10px; border-left: 2px solid var(--border-color); padding-left: 15px;}
+        .nav-btn { background: var(--input-bg); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; color: var(--text-main); font-size: 13px; display: flex; align-items: center; gap: 5px; transition: 0.2s;}
+        .nav-btn:hover { background: var(--border-color); }
+        .live-clock { font-family: monospace; font-size: 15px; font-weight: bold; color: var(--color-primary); background: rgba(2, 132, 199, 0.1); padding: 6px 14px; border-radius: 6px; }
+        .mobile-toggle { display: none; font-size: 22px; cursor: pointer; color: var(--text-main); background: none; border: none; padding: 0 10px 0 0;}
+
+        /* WORKSPACE */
+        .workspace { flex: 1; overflow-y: auto; padding: 25px; }
+        .screen { display: none; max-width: 900px; margin: 0 auto; }
+        .screen.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* CARD & FORMS */
+        .card { background: var(--bg-card); border-radius: 10px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--border-color); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .card-title { font-size: 16px; font-weight: 700; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);}
+        
+        .upload-zone { border: 2px dashed var(--color-primary); border-radius: 10px; padding: 35px 20px; text-align: center; cursor: pointer; position: relative; background: rgba(2, 132, 199, 0.03); display: block; transition: 0.2s;}
+        .upload-zone:hover { background: rgba(2, 132, 199, 0.08); }
+        .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+        .upload-icon { font-size: 36px; margin-bottom: 8px; display: block; }
+        .upload-text { font-size: 15px; font-weight: 600; color: var(--text-main); }
+        .upload-subtext { font-size: 12px; color: var(--text-sec); margin-top: 4px; }
+
+        .form-group { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;}
+        .input-base { flex: 1; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; background: var(--input-bg); color: var(--text-main); outline: none; min-width: 100px;}
+        .input-base:focus { border-color: var(--color-primary); }
+
+        .btn { padding: 10px 18px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--color-primary); color: #fff; }
+        .btn-success { background: var(--color-success); color: #fff; }
+        .btn-danger { background: var(--color-danger); color: #fff; }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+        .btn-block { width: 100%; margin-bottom: 10px;}
+
+        /* RADIO MODE SWITCH */
+        .radio-switch { display: flex; background: var(--input-bg); border-radius: 8px; padding: 4px; border: 1px solid var(--border-color); margin-bottom: 15px;}
+        .radio-switch label { flex: 1; text-align: center; padding: 8px; font-weight: 600; font-size: 14px; cursor: pointer; border-radius: 6px; transition: 0.2s; color: var(--text-sec);}
+        .radio-switch input { display: none; }
+        .radio-switch input:checked + span { background: var(--color-primary); color: #fff; display: block; border-radius: 6px; padding: 8px;}
+
+        /* DATA ROWS & TABLES */
+        .data-list { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+        .data-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border-color); background: var(--bg-card); cursor: pointer; }
+        .data-row:last-child { border-bottom: none; }
+        .data-row:hover { background: var(--input-bg); }
+        .data-row.selected { background: rgba(16, 185, 129, 0.1); border-left: 4px solid var(--color-success); }
+        
+        /* URGENT CARD */
+        .urgent-card { background: var(--bg-card); border-radius: 8px; padding: 12px; margin-bottom: 12px; border: 1.5px solid var(--border-color); position: relative; transition: all 0.3s ease; display: flex; align-items: center; gap: 15px;}
+        .urgent-card.dimmed { opacity: 0.5; filter: grayscale(100%); background: var(--input-bg);}
+        .urg-checkbox { width: 24px; height: 24px; cursor: pointer; accent-color: var(--color-success); transform: scale(1.3); flex-shrink: 0;}
+        .urg-info { flex: 1; display: flex; justify-content: space-between; align-items: center;}
+        .urg-part { font-size: 16px; font-weight: 700; color: var(--color-primary); }
+        .urg-po { font-size: 12px; color: var(--text-sec); margin-top: 4px; font-weight: 600;}
+        .urg-qty { font-size: 20px; font-weight: 800; color: var(--color-danger); }
+        .urg-desc { font-size: 12px; color: var(--text-main); margin-top: 6px; }
+        .urg-bins { font-size: 12px; color: var(--text-main); font-weight: bold; margin-top: 4px;}
+
+        /* GALLERY */
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+        .gallery-item { border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; position: relative; background: var(--input-bg); }
+        .gallery-item img { width: 100%; height: 110px; object-fit: cover; display: block;}
+        .gallery-title { padding: 6px; text-align: center; font-weight: 600; font-size: 12px; border-top: 1px solid var(--border-color); }
+        .btn-del-img { position: absolute; top: 4px; right: 4px; background: rgba(239, 68, 68, 0.9); color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-size: 12px; line-height: 22px; padding: 0;}
+
+        /* SWITCH TOGGLE */
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border-color); transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--color-success); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* MOBILE */
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -250px; height: 100vh; box-shadow: 2px 0 10px rgba(0,0,0,0.2); }
+            .sidebar.open { left: 0; }
+            .mobile-toggle { display: block; }
+            .header-title { display: none; }
+            .workspace { padding: 15px; }
+        }
+
+        /* PC MODE STYLES */
+        body.pc-mode .header-left .nav-btn:first-child { display: none; } 
+        body.pc-mode .app-container { max-width: 1000px; margin: 20px auto;}
+    </style>
+</head>
+<body>
+
+<script>
+window.onerror = function(msg, url, lineNo) { console.error("Lỗi:", msg, "Dòng:", lineNo); return false; };
+</script>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-logo">WWS Cover Delivery</div>
+    <div class="sidebar-menu">
+        <div class="menu-item active" onclick="openScreen('screen-dashboard')">
+            <span class="menu-icon">📊</span> <span>Dashboard</span>
+        </div>
+        <div class="menu-item" onclick="openScreen('screen-stock')">
+            <span class="menu-icon">📦</span> <span>Tồn Kho (Master)</span>
+        </div>
+        <div class="menu-item" onclick="openScreen('screen-pickpo')">
+            <span class="menu-icon">🎯</span> <span>Soạn Hàng (PO / Raise)</span>
+        </div>
+        <div class="menu-item" onclick="openScreen('screen-manual')">
+            <span class="menu-icon">⚡</span> <span>Soạn Hàng Thủ Công</span>
+        </div>
+        <div class="menu-item" onclick="openScreen('screen-images')">
+            <span class="menu-icon">🖼️</span> <span>Hình Ảnh Nhận Diện</span>
+        </div>
+        <div class="menu-item" onclick="openScreen('screen-oldmat')">
+            <span class="menu-icon">🏷️</span> <span>Old Mat No</span>
+        </div>
+        <div class="menu-item" onclick="openScreen('screen-settings')">
+            <span class="menu-icon">⚙️</span> <span>Cài Đặt</span>
+        </div>
+    </div>
+    <div class="sidebar-footer">WWS COVER DELIVERY</div>
+</div>
+
+<!-- MAIN WRAPPER -->
+<div class="main-wrapper">
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-left">
+            <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+            <button class="nav-btn" onclick="historyBack()">🔙 Back</button>
+            <button class="nav-btn" onclick="openScreen('screen-dashboard')">🏠 Home</button>
+            <div class="header-title">WWS Cover Delivery</div>
+        </div>
+        <div class="live-clock" id="liveClock">00:00:00</div>
+    </div>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+        
+        <!-- DASHBOARD -->
+        <div id="screen-dashboard" class="screen active">
+            <div class="card">
+                <div class="card-title">👋 Chào mừng đến với Hệ thống WMS</div>
+                <p style="color: var(--text-sec); line-height: 1.6;">Hệ thống chuẩn Doanh Nghiệp WWS Cover Delivery. Đã được thiết kế tối ưu, cực nhẹ, chuyên dùng để xuất file Excel lấy hàng chuẩn xác.</p>
+                <div style="display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap;">
+                    <div style="flex:1; min-width: 200px; background: rgba(16, 185, 129, 0.1); border-radius: 8px; padding: 15px; border-left: 4px solid var(--color-success);">
+                        <div style="font-size: 24px; font-weight: bold; color: var(--color-success);" id="dashTotalInv">0</div>
+                        <div style="font-size: 13px; color: var(--text-sec); margin-top: 4px;">Mã Part trong Tồn kho</div>
+                    </div>
+                    <div style="flex:1; min-width: 200px; background: rgba(2, 132, 199, 0.1); border-radius: 8px; padding: 15px; border-left: 4px solid var(--color-primary);">
+                        <div style="font-size: 24px; font-weight: bold; color: var(--color-primary);" id="dashTotalImg">0</div>
+                        <div style="font-size: 13px; color: var(--text-sec); margin-top: 4px;">Hình ảnh Nhận diện</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">🔍 Tra Cứu Nhanh Mã Part</div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <input type="text" id="quickSearchInput" class="input-base" placeholder="Nhập 5 số cuối hoặc mã Part đầy đủ..." onkeypress="if(event.key==='Enter') executeQuickSearch()">
+                    <button class="btn btn-primary" onclick="executeQuickSearch()">Tìm Kiếm</button>
+                </div>
+                <div id="quickSearchResult" style="margin-top: 15px;"></div>
+            </div>
+        </div>
+
+        <!-- STOCK -->
+        <div id="screen-stock" class="screen">
+            <div class="card">
+                <div class="card-title">📦 Nạp File Tồn Kho</div>
+                <div id="rowInvLoaded" style="display: none; background: rgba(16, 185, 129, 0.1); color: var(--color-success); padding: 12px; border-radius: 6px; margin-bottom: 15px; font-weight: 600; font-size: 14px;">
+                    ✅ Đã lưu Tồn Kho vào hệ thống.
+                </div>
+                <label class="upload-zone" id="dropInv">
+                    <span class="upload-icon">📄</span>
+                    <span class="upload-text" id="labelFileInvName">Kéo thả file Tồn Kho hoặc Click để chọn</span>
+                    <div class="upload-subtext">Hỗ trợ .xlsx, .xls. Dữ liệu lưu vĩnh viễn không giới hạn dung lượng.</div>
+                    <input type="file" id="fileInv" accept=".xlsx, .xls">
+                </label>
+            </div>
+        </div>
+
+        <!-- PICK PO + RAISE -->
+        <div id="screen-pickpo" class="screen">
+            <div class="card" id="pickPoUploadSection">
+                <div class="card-title">🎯 Soạn Hàng (PO & Raise)</div>
+                
+                <div class="radio-switch">
+                    <label><input type="radio" name="pickMode" value="PO" checked><span>📋 Soạn PO</span></label>
+                    <label><input type="radio" name="pickMode" value="RAISE"><span>🎫 Soạn Phiếu Raise</span></label>
+                </div>
+
+                <label class="upload-zone" id="dropPickPo">
+                    <span class="upload-icon">📑</span>
+                    <span class="upload-text" id="statusPickPo">Kéo thả file Excel (PO, Part, Qty)</span>
+                    <input type="file" id="filePickPo" accept=".xlsx, .xls">
+                </label>
+            </div>
+            
+            <div class="card" id="pickPoListSection" style="display: none;">
+                <div class="card-title">
+                    <span>Danh sách cần xuất</span>
+                    <button class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="toggleAllPickPO()">Chọn Hết</button>
+                </div>
+                <div class="data-list" id="pickPoListContainer" style="max-height: 300px; overflow-y: auto;"></div>
+                
+                <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 8px;">
+                    <button class="btn btn-primary btn-block" onclick="confirmProcessPickPO(false)">📄 Xuất File Excel (Chỉ In)</button>
+                    <button class="btn btn-danger btn-block" onclick="confirmProcessPickPO(true)">🔥 Xuất File & TRỪ TỒN KHO</button>
+                    <button class="btn btn-outline btn-block" onclick="clearPickPO()">Hủy Bỏ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MANUAL PICKING -->
+        <div id="screen-manual" class="screen">
+            <div class="card">
+                <div class="card-title">⚡ Soạn Hàng Thủ Công</div>
+                <div class="form-group">
+                    <input type="text" id="urgPo" class="input-base" style="flex: 1; min-width: 100px;" placeholder="Số PO (Ghi chú)">
+                    <input type="text" id="urgPart" class="input-base" style="flex: 2; min-width: 150px;" placeholder="Mã Part (VD: IN60...)">
+                    <input type="number" id="urgQty" class="input-base" style="flex: 0.5; min-width: 70px;" placeholder="SL">
+                    <button class="btn btn-success" onclick="addUrgentItem()">Thêm</button>
+                </div>
+            </div>
+            <div id="urgentListContainer"></div>
+            <div class="card" id="manualControls" style="display: none;">
+                <button class="btn btn-primary btn-block" onclick="exportManualExcel(false)">📥 Xuất Excel Soạn Hàng</button>
+                <button class="btn btn-outline btn-block" onclick="clearManualList()">Xóa Danh Sách</button>
+            </div>
+        </div>
+
+        <!-- PRODUCT IMAGES -->
+        <div id="screen-images" class="screen">
+            <div class="card">
+                <div class="card-title">🖼️ Quản Lý Hình Ảnh</div>
+                <div class="form-group">
+                    <input type="text" id="imgPartNo" class="input-base form-control" placeholder="Mã Part cần lưu ảnh...">
+                    <label class="btn btn-outline" style="margin:0; cursor: pointer;">
+                        📸 Chọn Ảnh
+                        <input type="file" id="imgFile" accept="image/*" style="display:none;">
+                    </label>
+                    <button class="btn btn-success" id="btnSaveImage">Lưu Ảnh</button>
+                </div>
+                <div id="imgPreviewWrapper" style="display:none; text-align:center; padding: 10px; background: var(--input-bg); border-radius:6px; margin-bottom: 12px;">
+                    <img id="imgPreview" style="max-height: 140px; border-radius: 4px; border: 1px solid var(--border-color);">
+                </div>
+            </div>
+            <div class="card" id="galleryWrapper" style="display: none;">
+                <div class="card-title">
+                    <span>Kho Ảnh Đã Lưu</span>
+                    <input type="text" id="searchImageInput" class="input-base" style="width: 180px; padding: 4px 8px; font-size:12px;" placeholder="Tìm kiếm mã Part..." oninput="filterImages()">
+                </div>
+                <div id="galleryContainer" class="gallery-grid"></div>
+            </div>
+        </div>
+
+        <!-- OLD MAT NO -->
+        <div id="screen-oldmat" class="screen">
+            <div class="card">
+                <div class="card-title">🏷️ Liên Kết Old Mat No</div>
+                <div class="form-group">
+                    <input type="text" id="inputPart" class="input-base" placeholder="Mã Part mới">
+                    <input type="text" id="inputOldMat" class="input-base" placeholder="Old Mat No tương ứng">
+                    <button id="btnSaveOldMat" class="btn btn-success">Lưu Chéo</button>
+                </div>
+                <div id="oldMatStatus" style="font-size: 13px; color: var(--color-success); display: none; font-weight: 600;"></div>
+            </div>
+            <div class="card" id="oldMatListContainer" style="display: none;">
+                <div class="card-title">Danh Sách Mã Đã Lưu</div>
+                <div class="data-list" id="oldMatList"></div>
+            </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div id="screen-settings" class="screen">
+            <div class="card">
+                <div class="card-title">⚙️ Cài Đặt Hệ Thống</div>
+                
+                <div class="data-row" style="background: transparent; border: none; padding: 8px 0;">
+                    <span style="font-weight: 600;">💻 Giao Diện PC (Mở Rộng)</span>
+                    <label class="switch"><input type="checkbox" id="togglePcMode" onchange="applySettings()"><span class="slider"></span></label>
+                </div>
+                <div class="data-row" style="background: transparent; border: none; padding: 8px 0;">
+                    <span style="font-weight: 600;">🌙 Chế Độ Giao Diện Tối (Dark Mode)</span>
+                    <label class="switch"><input type="checkbox" id="toggleTheme" onchange="applySettings()"><span class="slider"></span></label>
+                </div>
+            </div>
+            <div class="card" style="border-color: var(--color-danger);">
+                <div class="card-title" style="color: var(--color-danger); border-bottom-color: var(--color-danger);">Reset Cơ Sở Dữ Liệu</div>
+                <button class="btn btn-danger btn-block" onclick="resetAllData()">🗑 Khôi Phục Cài Đặt Gốc & Xóa Sạch Dữ Liệu</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ==========================================
+// 1. STATE & GLOBAL VARIABLES
+// ==========================================
+let appSettings = JSON.parse(localStorage.getItem('wws_settings') || '{"darkMode": false, "pcMode": true}');
+let navHistory = ['screen-dashboard']; 
+let invMap = null;
+let oldMatMap = JSON.parse(localStorage.getItem('wws_oldMatMap') || '{}');
+let pickPoDataTemp = null; 
+let urgentItems = [];
+
+// ==========================================
+// 2. KHỞI TẠO CƠ BẢN
+// ==========================================
+document.addEventListener("DOMContentLoaded", function() {
+    setInterval(() => {
+        let now = new Date();
+        document.getElementById('liveClock').innerText = ("0"+now.getHours()).slice(-2) + ":" + ("0"+now.getMinutes()).slice(-2) + ":" + ("0"+now.getSeconds()).slice(-2);
+    }, 1000);
+
+    initInventoryDB();
+    initImageDB();
+
+    document.getElementById('toggleTheme').checked = appSettings.darkMode;
+    document.getElementById('togglePcMode').checked = appSettings.pcMode;
+    applySettings(true);
+
+    setupDragDrop('dropInv', 'fileInv');
+    setupDragDrop('dropPickPo', 'filePickPo');
+    renderOldMatList();
+});
+
+function getTimestamp() {
+    let now = new Date();
+    return ("0"+now.getDate()).slice(-2) + "/" + ("0"+(now.getMonth()+1)).slice(-2) + "/" + now.getFullYear() + " " + ("0"+now.getHours()).slice(-2) + ":" + ("0"+now.getMinutes()).slice(-2);
+}
+
+// ==========================================
+// 3. CƠ SỞ DỮ LIỆU INDEXEDDB & LOCALFORAGE
+// ==========================================
+let db;
+function initInventoryDB() {
+    localforage.config({ name: 'WWSApp', storeName: 'inventory' });
+    localforage.getItem('wws_invMap').then(function(val) {
+        if (val) { invMap = val; updateInvUI(); }
+    }).catch(err => console.error("Lỗi đọc Tồn Kho:", err));
+}
+
+function initImageDB() {
+    try {
+        const dbReq = indexedDB.open("WWS_ImageDB", 1);
+        dbReq.onupgradeneeded = e => { e.target.result.createObjectStore("images"); };
+        dbReq.onsuccess = e => { db = e.target.result; renderImageGallery(); };
+    } catch(e) {}
+}
+
+// ==========================================
+// 4. GIAO DIỆN & NAVIGATION
+// ==========================================
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+function openScreen(screenId, title, btnEl = null) {
+    if(navHistory[navHistory.length - 1] !== screenId) navHistory.push(screenId);
+    
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    
+    document.querySelectorAll('.menu-item').forEach(b => b.classList.remove('active'));
+    if(btnEl) btnEl.classList.add('active');
+    else {
+        let menuIds = ['screen-dashboard', 'screen-stock', 'screen-pickpo', 'screen-manual', 'screen-images', 'screen-oldmat', 'screen-settings'];
+        let idx = menuIds.indexOf(screenId);
+        if(idx > -1) document.querySelectorAll('.menu-item')[idx].classList.add('active');
+    }
+    document.getElementById('sidebar').classList.remove('open');
+}
+
+function goHome() {
+    navHistory = ['screen-dashboard'];
+    openScreen('screen-dashboard');
+}
+
+function historyBack() {
+    if(navHistory.length > 1) {
+        navHistory.pop(); 
+        let prev = navHistory[navHistory.length - 1];
+        openScreen(prev);
+    } else {
+        goHome();
+    }
+}
+
+function applySettings(isInit = false) {
+    let isDark = document.getElementById('toggleTheme').checked; 
+    let isPc = document.getElementById('togglePcMode').checked;
+    
+    if(isDark) document.body.classList.add('dark-mode'); else document.body.classList.remove('dark-mode');
+    if(isPc) { document.body.classList.add('pc-mode'); } else document.body.classList.remove('pc-mode');
+    
+    if(!isInit) { 
+        appSettings = { darkMode: isDark, pcMode: isPc }; 
+        localStorage.setItem('wws_settings', JSON.stringify(appSettings)); 
+    }
+}
+
+function resetAllData() { 
+    if(confirm("XÁC NHẬN: Xóa sạch toàn bộ Tồn Kho, Hình Ảnh và Cài Đặt?")) { 
+        try { indexedDB.deleteDatabase("WWS_ImageDB"); localforage.clear(); } catch(e){} 
+        localStorage.clear(); location.reload(); 
+    } 
+}
+
+function updateDashboardStats() {
+    if(document.getElementById('dashTotalInv')) {
+        document.getElementById('dashTotalInv').innerText = invMap ? Object.keys(invMap).length : 0;
+    }
+}
+
+function executeQuickSearch() {
+    let q = document.getElementById('quickSearchInput').value.replace(/\s+/g, '').toUpperCase();
+    let resBox = document.getElementById('quickSearchResult');
+    if(!q) { resBox.innerHTML = ""; return; }
+    
+    let fullPart = q;
+    if(invMap) { let found = Object.keys(invMap).find(p => p.endsWith(q)); if(found) fullPart = found; }
+    
+    let invInfo = invMap ? invMap[fullPart] : null;
+    let oldMat = oldMatMap[fullPart] || "Không có";
+    
+    let html = `<div style="background:var(--input-bg); border:1px solid var(--border-color); border-radius:8px; padding: 15px;">`;
+    html += `<h3 style="margin: 0 0 10px 0; color:var(--color-primary);">${fullPart}</h3>`;
+    html += `<p style="margin: 4px 0;"><b>Old Mat No:</b> ${oldMat}</p>`;
+    
+    if(invInfo) {
+        html += `<p style="margin: 4px 0;"><b>Mô tả:</b> ${invInfo.desc}</p>`;
+        html += `<p style="margin: 4px 0;"><b>Tổng Tồn:</b> <span style="color:var(--color-danger); font-size:16px; font-weight:bold;">${invInfo.totalQty}</span></p>`;
+        html += `<p style="margin: 4px 0;"><b>Vị Trí:</b><br>`;
+        invInfo.items.forEach(b => { html += `- ${b.bin} (SL: ${b.qty})<br>`; });
+        html += `</p>`;
+    } else {
+        html += `<p style="color:var(--color-danger); margin: 5px 0;">❌ Không tìm thấy mã này trong Tồn Kho.</p>`;
+    }
+    html += `</div>`;
+    resBox.innerHTML = html;
+}
+
+// ==========================================
+// 5. KHO & OLD MAT
+// ==========================================
+function updateInvUI() {
+    let row = document.getElementById('rowInvLoaded');
+    if(row) row.style.display = invMap ? 'block' : 'none';
+    updateDashboardStats();
+}
+
+document.getElementById('fileInv').addEventListener('change', function(e) {
+    if (!e.target.files[0]) return; 
+    let file = e.target.files[0];
+    document.getElementById('labelFileInvName').innerText = file.name;
+    
+    let reader = new FileReader();
+    reader.onload = function(evt) {
+        let data = new Uint8Array(evt.target.result); 
+        let workbook = XLSX.read(data, {type: 'array'});
+        let rawData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+        let tempMap = {};
+        rawData.forEach(row => {
+            let prod = String(row['Product'] || '').replace(/\s+/g, '').toUpperCase(); 
+            if (!prod) return;
+            if (!tempMap[prod]) tempMap[prod] = { desc: row['Product Short Description'] || '', items: [], totalQty: 0 };
+            let binKey = String(row['Storage Bin'] || '').trim(); 
+            let qty = Number(row['Quantity'] || 0);
+            
+            tempMap[prod].totalQty += qty;
+            let existingBin = tempMap[prod].items.find(b => b.bin === binKey);
+            if (existingBin) existingBin.qty += qty; else tempMap[prod].items.push({ bin: binKey, qty: qty });
+        });
+        Object.keys(tempMap).forEach(prod => tempMap[prod].items.sort((a, b) => b.bin.localeCompare(a.bin)));
+        
+        localforage.setItem('wws_invMap', tempMap).then(function() {
+            invMap = tempMap; updateInvUI(); alert("✅ Nạp file Tồn Kho thành công!"); document.getElementById('fileInv').value = "";
+        });
+    }; 
+    reader.readAsArrayBuffer(file);
+});
+
+document.getElementById('btnSaveOldMat').addEventListener('click', function() {
+    let part = document.getElementById('inputPart').value.replace(/\s+/g, '').toUpperCase(); 
+    let oldMat = document.getElementById('inputOldMat').value.trim();
+    if (invMap && part.length >= 4) { let found = Object.keys(invMap).find(p => p.endsWith(part)); if (found) part = found; }
+    if(part) {
+        oldMatMap[part] = oldMat; 
+        localStorage.setItem('wws_oldMatMap', JSON.stringify(oldMatMap));
+        let status = document.getElementById('oldMatStatus'); status.style.display = 'block'; status.innerText = `Đã lưu: ${part} -> ${oldMat}`;
+        setTimeout(() => status.style.display = 'none', 3000);
+        document.getElementById('inputPart').value = ""; document.getElementById('inputOldMat').value = "";
+        renderOldMatList(); 
+    }
+});
+
+function renderOldMatList() {
+    let container = document.getElementById('oldMatList'); 
+    let wrapper = document.getElementById('oldMatListContainer'); 
+    let keys = Object.keys(oldMatMap);
+    if (keys.length === 0) { wrapper.style.display = 'none'; return; }
+    wrapper.style.display = 'block'; container.innerHTML = '';
+    keys.forEach(part => { 
+        container.innerHTML += `<div class="data-row"><div><div style="font-weight: 700; font-size: 14px;">${part}</div><div style="color: var(--text-sec); font-size: 12px; margin-top:2px;">Old Mat No: ${oldMatMap[part]}</div></div><button class="btn btn-danger" style="padding: 4px 10px; font-size: 12px;" onclick="deleteOldMat('${part}')">Xóa</button></div>`; 
+    });
+}
+function deleteOldMat(part) { delete oldMatMap[part]; localStorage.setItem('wws_oldMatMap', JSON.stringify(oldMatMap)); renderOldMatList(); }
+
+// ==========================================
+// 6. ẢNH NHẬN DIỆN
+// ==========================================
+let selectedImageData = null;
+document.getElementById('imgFile').addEventListener('change', function(e) {
+    let file = e.target.files[0]; if(!file) return; let reader = new FileReader();
+    reader.onload = function(evt) {
+        let img = new Image(); img.onload = function() {
+            let canvas = document.createElement('canvas'); let ctx = canvas.getContext('2d');
+            let maxW = 1000, maxH = 1000; let w = img.width, h = img.height;
+            if (w > maxW || h > maxH) { let r = Math.min(maxW/w, maxH/h); w *= r; h *= r; }
+            canvas.width = w; canvas.height = h; ctx.drawImage(img, 0, 0, w, h);
+            selectedImageData = canvas.toDataURL('image/jpeg', 0.85);
+            document.getElementById('imgPreview').src = selectedImageData; document.getElementById('imgPreviewWrapper').style.display = 'block';
+        }; img.src = evt.target.result;
+    }; reader.readAsDataURL(file);
+});
+
+document.getElementById('btnSaveImage').addEventListener('click', function() {
+    let partInput = document.getElementById('imgPartNo').value.replace(/\s+/g, '').toUpperCase();
+    if (!partInput || !selectedImageData) { alert("Vui lòng nhập Part và chọn ảnh!"); return; }
+    let fullPart = partInput; if (invMap) { let found = Object.keys(invMap).find(p => p.endsWith(partInput)); if(found) fullPart = found; }
+    if (db) {
+        let tx = db.transaction("images", "readwrite"); tx.objectStore("images").put(selectedImageData, fullPart);
+        tx.oncomplete = () => { alert("Đã lưu hình ảnh: " + fullPart); document.getElementById('imgPartNo').value = ''; document.getElementById('imgFile').value = ''; document.getElementById('imgPreviewWrapper').style.display = 'none'; selectedImageData = null; renderImageGallery(); };
+    }
+});
+
+function renderImageGallery() {
+    if(!db) return;
+    let tx = db.transaction("images", "readonly"); let store = tx.objectStore("images"); let req = store.openCursor();
+    let container = document.getElementById('galleryContainer'); container.innerHTML = ''; let count = 0;
+    req.onsuccess = e => {
+        let cursor = e.target.result;
+        if(cursor) {
+            count++; container.innerHTML += `<div class="gallery-item"><button class="btn-del-img" onclick="deleteImage('${cursor.key}')">×</button><img src="${cursor.value}" onclick="window.open('${cursor.value}')"><div class="gallery-title">${cursor.key}</div></div>`; cursor.continue();
+        } else {
+            document.getElementById('galleryWrapper').style.display = count > 0 ? 'block' : 'none';
+        }
+    };
+}
+function deleteImage(part) { if(confirm("Xóa ảnh của mã " + part + "?")) { if(db) { db.transaction("images", "readwrite").objectStore("images").delete(part).oncomplete = () => renderImageGallery(); } } }
+function filterImages() { let filter = document.getElementById('searchImageInput').value.replace(/\s+/g, '').toUpperCase(); let items = document.querySelectorAll('.gallery-item'); items.forEach(item => { let title = item.querySelector('.gallery-title').innerText.toUpperCase(); item.style.display = title.indexOf(filter) > -1 ? "" : "none"; }); }
+
+// ==========================================
+// 7. SOẠN HÀNG THỦ CÔNG (ĐÃ CHUẨN HÓA LẠI TỪ EXCELJS)
+// ==========================================
+function addUrgentItem() {
+    let poInput = document.getElementById('urgPo').value.trim().toUpperCase() || "";
+    let partInput = document.getElementById('urgPart').value.replace(/\s+/g, '').toUpperCase(); 
+    let qty = parseInt(document.getElementById('urgQty').value) || 0;
+    if(!partInput || qty <= 0) { alert("Nhập Part và Số Lượng hợp lệ!"); return; }
+    
+    let fullPart = partInput; 
+    if (invMap) { let found = Object.keys(invMap).find(p => p.endsWith(partInput)); if (found) fullPart = found; }
+    
+    let invInfo = invMap ? invMap[fullPart] : null; 
+    let desc = "Không tìm thấy trong Tồn Kho"; 
+    let binsList = []; 
+    let primaryBin = "0";
+    if (invInfo) { desc = invInfo.desc; binsList = invInfo.items; if (binsList.length > 0) primaryBin = binsList[0].bin; }
+    
+    let upperDesc = desc.toUpperCase(); let priority = 2;
+    if (upperDesc.includes('CARTON') || upperDesc.includes('CTN')) priority = 1; else if (upperDesc.includes('BAG')) priority = 3;
+    
+    urgentItems.push({ id: Date.now(), po: poInput, part: fullPart, qty: qty, desc: desc, bins: binsList, primaryBin: primaryBin, priority: priority, checked: false });
+    
+    document.getElementById('urgPart').value = ""; document.getElementById('urgQty').value = ""; document.getElementById('urgPart').focus(); 
+    renderUrgentList();
+}
+
+function toggleUrgent(id) { let item = urgentItems.find(i => i.id === id); if(item) { item.checked = !item.checked; renderUrgentList(); } }
+function clearManualList() { if(confirm("Xóa toàn bộ danh sách?")) { urgentItems = []; renderUrgentList(); } }
+
+function renderUrgentList() {
+    urgentItems.sort((a, b) => { 
+        if (a.checked !== b.checked) return a.checked ? 1 : -1; 
+        if (a.po !== b.po) return a.po.localeCompare(b.po);
+        if (a.primaryBin !== b.primaryBin) return b.primaryBin.localeCompare(a.primaryBin);
+        return a.priority - b.priority;
+    });
+    let html = "";
+    urgentItems.forEach(item => {
+        let dimClass = item.checked ? "dimmed" : ""; 
+        let checkedAttr = item.checked ? "checked" : ""; 
+        let binsStr = item.bins.length > 0 ? item.bins.map(b => `${b.bin} (${b.qty})`).join(', ') : "N/A";
+        let oldMatValue = oldMatMap[item.part] ? `Old Mat: ${oldMatMap[item.part]}` : ""; 
+        let poDisplay = item.po ? `PO: ${item.po}` : "Không có PO";
+        
+        html += `
+        <div class="urgent-card ${dimClass}">
+            <input type="checkbox" class="urg-checkbox" ${checkedAttr} onchange="toggleUrgent(${item.id})">
+            <div class="urg-info">
+                <div>
+                    <div class="urg-part">${item.part}</div>
+                    <div class="urg-po">${poDisplay}</div>
+                    <div class="urg-desc">${item.desc}</div>
+                    <div class="urg-bins" style="color:var(--color-primary);">Kho: ${binsStr}</div>
+                    <div style="font-size:11px; color:var(--text-sec); margin-top:2px;">${oldMatValue}</div>
+                </div>
+                <div class="urg-qty">${item.qty}</div>
+            </div>
+        </div>`;
+    });
+    document.getElementById('urgentListContainer').innerHTML = html; 
+    document.getElementById('manualControls').style.display = urgentItems.length > 0 ? "block" : "none";
+}
+
+// HÀM APPLY BORDER (DÙNG CHUNG)
+function applyBorder(cell) {
+    cell.border = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} };
+}
+
+// XUẤT EXCEL CHỈ CÓ 4 CỘT STT | PO | PART | QTY
+async function exportManualExcel() {
+    if (urgentItems.length === 0) return;
+    const workbook = new ExcelJS.Workbook();
+    const ws = workbook.addWorksheet("Manual_Pick");
+    let timeStr = getTimestamp();
+
+    ws.columns = [ 
+        { width: 8 },  // STT
+        { width: 20 }, // PO
+        { width: 25 }, // PART NO
+        { width: 15 }  // QTY
+    ];
+
+    let titleRow = ws.getRow(1); titleRow.height = 25;
+    ws.mergeCells(`A1:D1`);
+    let titleCell = titleRow.getCell(1);
+    titleCell.value = `MANUAL PICKING LIST   |   Exported: ${timeStr}`;
+    titleCell.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF10B981' } }; 
+    titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+    applyBorder(titleCell);
+
+    let headerRow = ws.getRow(2); headerRow.height = 20;
+    let headers = ["STT", "PO", "PART NO.", "QTY"];
+    headers.forEach((hText, idx) => {
+        let cell = headerRow.getCell(idx + 1);
+        cell.value = hText;
+        cell.font = { name: 'Arial', size: 11, bold: true };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAEAEA' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        applyBorder(cell);
+    });
+
+    let dataRowIdx = 3;
+    let stt = 1;
+    urgentItems.forEach((item) => {
+        let row = ws.getRow(dataRowIdx);
+        row.getCell(1).value = stt++;
+        row.getCell(2).value = item.po;
+        row.getCell(3).value = item.part;
+        row.getCell(4).value = item.qty;
+
+        row.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
+        row.getCell(2).alignment = { vertical: 'middle', horizontal: 'center' };
+        row.getCell(3).alignment = { vertical: 'middle', horizontal: 'center' };
+        row.getCell(4).alignment = { vertical: 'middle', horizontal: 'center' };
+
+        row.getCell(1).font = { name: 'Arial', size: 11, bold: true };
+        row.getCell(2).font = { name: 'Arial', size: 11, color: { argb: 'FF555555' } };
+        row.getCell(3).font = { name: 'Arial', size: 11, bold: true };
+        row.getCell(4).font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFC00000' } };
+
+        for(let i=1; i<=4; i++) { applyBorder(row.getCell(i)); }
+        dataRowIdx++;
+    });
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    saveAs(blob, `Manual_Picking_${timeStr.replace(/[:\/ ]/g, "_")}.xlsx`);
+}
+
+// ==========================================
+// 8. SOẠN HÀNG PO + RAISE (BẢNG ĐẸP)
+// Cấu trúc chuẩn: STT | PART NO. | QTY | DESCRIPTION | OLD MAT NO. | STOCK AND BINS | NOTE
+// ==========================================
+function processExcelData(rawRows) {
+    let headerIdx = 0; let poKey, partKey, qtyKey;
+    for(let i=0; i < Math.min(20, rawRows.length); i++) {
+        if(rawRows[i]) {
+            let rowStr = rawRows[i].map(c => String(c).toLowerCase());
+            if(rowStr.some(c => c.includes('po')) && rowStr.some(c => c.includes('part') || c.includes('nguyên vật liệu'))) {
+                headerIdx = i; let keys = rawRows[i]; 
+                poKey = keys.find(k => String(k).toLowerCase().includes('po'));
+                partKey = keys.find(k => String(k).toLowerCase().includes('part') || String(k).toLowerCase().includes('nguyên vật liệu'));
+                qtyKey = keys.find(k => String(k).toLowerCase().includes('quantity') || String(k).toLowerCase().includes('số lượng') || String(k).toLowerCase().includes('phát'));
+                break;
+            }
+        }
+    }
+    return { headerIdx, poKey, partKey, qtyKey };
+}
+
+document.getElementById('filePickPo').addEventListener('change', function(e) {
+    if (!e.target.files[0]) return;
+    document.getElementById('statusPickPo').innerText = e.target.files[0].name;
+    
+    let reader = new FileReader();
+    reader.onload = function(evt) {
+        let wb = XLSX.read(new Uint8Array(evt.target.result), {type: 'array'});
+        let keysInfo = processExcelData(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1}));
+        let rawData = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {range: keysInfo.headerIdx});
+        
+        let poGroups = {};
+        rawData.forEach(row => {
+            let po = String(row[keysInfo.poKey] || '').trim().replace(/\.0$/, '');
+            let part = String(row[keysInfo.partKey] || '').replace(/\s+/g, '').toUpperCase();
+            let qty = Number(row[keysInfo.qtyKey] || 0);
+            if (!po || !part || po === 'undefined') return;
+            
+            if(!poGroups[po]) poGroups[po] = [];
+            poGroups[po].push({part: part, qty: qty});
+        });
+        
+        pickPoDataTemp = poGroups;
+        document.getElementById('pickPoUploadSection').style.display = "none";
+        document.getElementById('pickPoListSection').style.display = "block";
+        renderPickPoList();
+    };
+    reader.readAsArrayBuffer(e.target.files[0]);
+});
+
+function renderPickPoList() {
+    let container = document.getElementById('pickPoListContainer'); container.innerHTML = "";
+    Object.keys(pickPoDataTemp).forEach(po => {
+        let count = pickPoDataTemp[po].length;
+        container.innerHTML += `<div class="data-row po-list-item" onclick="this.classList.toggle('selected')"><span style="font-weight: 600;">PO: ${po}</span><span style="font-size: 13px; color: var(--text-sec); background: var(--input-bg); padding: 4px 10px; border-radius: 12px; border: 1px solid var(--border-color);">${count} Parts</span></div>`;
+    });
+}
+
+function toggleAllPickPO() {
+    let items = document.querySelectorAll('.po-list-item');
+    let allSelected = Array.from(items).every(item => item.classList.contains('selected'));
+    items.forEach(item => { if(allSelected) item.classList.remove('selected'); else item.classList.add('selected'); });
+}
+
+function clearPickPO() {
+    pickPoDataTemp = null; document.getElementById('filePickPo').value = ""; document.getElementById('statusPickPo').innerText = "Kéo thả file Excel (PO, Part, Qty)";
+    document.getElementById('pickPoUploadSection').style.display = "block"; document.getElementById('pickPoListSection').style.display = "none";
+}
+
+function confirmProcessPickPO(doDeduct) {
+    let mode = document.querySelector('input[name="pickMode"]:checked').value; 
+    let selectedElements = document.querySelectorAll('.po-list-item.selected');
+    if(selectedElements.length === 0) { alert("Vui lòng chọn ít nhất 1 PO để xuất file!"); return; }
+    if(doDeduct && !confirm("XÁC NHẬN: Hệ thống sẽ TRỪ TỒN KHO các mã bạn vừa chọn. Tiếp tục?")) return;
+    
+    let selectedPOs = Array.from(selectedElements).map(el => el.innerText.split('PO: ')[1].split('\n')[0].trim());
+    exportMainExcel(mode, selectedPOs, doDeduct);
+}
+
+async function exportMainExcel(mode, selectedPOs, doDeduct) {
+    const workbook = new ExcelJS.Workbook();
+    let timeStr = getTimestamp();
+
+    if (mode === 'PO') {
+        let ws = workbook.addWorksheet("Pick_PO_List");
+        ws.columns = [ {width: 6}, {width: 18}, {width: 8}, {width: 35}, {width: 14}, {width: 28}, {width: 18} ]; 
+        
+        let currentRow = 1;
+        selectedPOs.forEach((po, index) => {
+            let parts = pickPoDataTemp[po]; 
+            let processedList = prepareDataForExport(po, parts, doDeduct); 
+            
+            if (index > 0) currentRow++; // Chèn dòng trắng
+            
+            // Xây dựng bảng
+            ws.mergeCells(`A${currentRow}:G${currentRow}`);
+            let titleRow = ws.getRow(currentRow);
+            titleRow.height = 25;
+            let titleCell = titleRow.getCell(1);
+            titleCell.value = `PICKING LIST - PO: ${po}   |   Exported: ${timeStr}`;
+            titleCell.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+            titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F497D' } }; 
+            titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+            for(let i=1; i<=7; i++) applyBorder(titleRow.getCell(i));
+            currentRow++;
+
+            let headerRow = ws.getRow(currentRow);
+            headerRow.height = 20;
+            let headers = ["STT", "PART NO.", "QTY", "DESCRIPTION", "OLD MAT NO.", "STOCK AND BINS", "NOTE"];
+            headers.forEach((hText, idx) => {
+                let cell = headerRow.getCell(idx + 1);
+                cell.value = hText;
+                cell.font = { name: 'Arial', size: 10, bold: true };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAEAEA' } };
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                applyBorder(cell);
+            });
+            currentRow++;
+
+            processedList.forEach((rData, idx) => {
+                let row = ws.getRow(currentRow);
+                row.getCell(1).value = idx + 1;
+                row.getCell(2).value = rData.product;
+                row.getCell(3).value = rData.quantity;
+                row.getCell(4).value = rData.desc;
+                row.getCell(5).value = rData.oldmat;
+                row.getCell(6).value = rData.binsStr;
+                row.getCell(7).value = rData.note;
+
+                row.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
+                row.getCell(2).alignment = { vertical: 'middle', horizontal: 'center' };
+                row.getCell(3).alignment = { vertical: 'middle', horizontal: 'center' };
+                row.getCell(4).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+                row.getCell(5).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                row.getCell(6).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+                row.getCell(7).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+
+                row.getCell(1).font = { name: 'Arial', size: 10, bold: true };
+                row.getCell(2).font = { name: 'Arial', size: 10, bold: true };
+                row.getCell(3).font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFC00000' } };
+                row.getCell(4).font = { name: 'Arial', size: 9 };
+                row.getCell(5).font = { name: 'Arial', size: 9, color: { argb: 'FF666666' } };
+                row.getCell(6).font = { name: 'Arial', size: 9, bold: true };
+                if(rData.note) row.getCell(7).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFC00000' } };
+
+                for(let i=1; i<=7; i++) applyBorder(row.getCell(i));
+                currentRow++;
+            });
+        });
+
+    } else if (mode === 'RAISE') {
+        let ws = workbook.addWorksheet("Raise_Pick_List");
+        ws.columns = [ {width: 6}, {width: 12}, {width: 18}, {width: 8}, {width: 32}, {width: 14}, {width: 26}, {width: 18} ]; 
+        
+        let allProcessed = [];
+        selectedPOs.forEach(po => {
+            let parts = pickPoDataTemp[po];
+            let list = prepareDataForExport(po, parts, doDeduct);
+            allProcessed = allProcessed.concat(list);
+        });
+        
+        let currentRow = 1;
+        ws.mergeCells(`A${currentRow}:H${currentRow}`);
+        let titleRow = ws.getRow(currentRow);
+        titleRow.height = 25;
+        let titleCell = titleRow.getCell(1);
+        titleCell.value = `RAISE PICKING LIST   |   Exported: ${timeStr}`;
+        titleCell.font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+        titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0284C7' } }; 
+        titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+        for(let i=1; i<=8; i++) applyBorder(titleRow.getCell(i));
+        currentRow++;
+
+        let headerRow = ws.getRow(currentRow);
+        headerRow.height = 20;
+        let headers = ["STT", "PO", "PART NO.", "QTY", "DESCRIPTION", "OLD MAT NO.", "STOCK AND BINS", "NOTE"];
+        headers.forEach((hText, idx) => {
+            let cell = headerRow.getCell(idx + 1);
+            cell.value = hText;
+            cell.font = { name: 'Arial', size: 10, bold: true };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAEAEA' } };
+            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            applyBorder(cell);
+        });
+        currentRow++;
+
+        allProcessed.forEach((rData, idx) => {
+            let row = ws.getRow(currentRow);
+            row.getCell(1).value = idx + 1;
+            row.getCell(2).value = rData.po;
+            row.getCell(3).value = rData.product;
+            row.getCell(4).value = rData.quantity;
+            row.getCell(5).value = rData.desc;
+            row.getCell(6).value = rData.oldmat;
+            row.getCell(7).value = rData.binsStr;
+            row.getCell(8).value = rData.note;
+
+            row.getCell(1).alignment = { vertical: 'middle', horizontal: 'center' };
+            row.getCell(2).alignment = { vertical: 'middle', horizontal: 'center' };
+            row.getCell(3).alignment = { vertical: 'middle', horizontal: 'center' };
+            row.getCell(4).alignment = { vertical: 'middle', horizontal: 'center' };
+            row.getCell(5).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+            row.getCell(6).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            row.getCell(7).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+            row.getCell(8).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+
+            row.getCell(1).font = { name: 'Arial', size: 10, bold: true };
+            row.getCell(2).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF555555' } };
+            row.getCell(3).font = { name: 'Arial', size: 10, bold: true };
+            row.getCell(4).font = { name: 'Arial', size: 12, bold: true, color: { argb: 'FFC00000' } };
+            row.getCell(5).font = { name: 'Arial', size: 9 };
+            row.getCell(6).font = { name: 'Arial', size: 9, color: { argb: 'FF666666' } };
+            row.getCell(7).font = { name: 'Arial', size: 9, bold: true };
+            if(rData.note) row.getCell(8).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFC00000' } };
+
+            for(let i=1; i<=8; i++) applyBorder(row.getCell(i));
+            currentRow++;
+        });
+    }
+
+    if(doDeduct) { localforage.setItem('wws_invMap', invMap).then(() => { updateDashboardStats(); }); }
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    saveAs(blob, `${mode}_Picking_${timeStr.replace(/[:\/ ]/g, "_")}.xlsx`);
+    clearPickPO();
+}
+
+function prepareDataForExport(po, parts, doDeduct) {
+    let processedList = [];
+    parts.forEach(p => {
+        let invInfo = invMap ? invMap[p.part] : null; 
+        let binsStr = "N/A"; let primaryBin = "0"; let desc = "Không tìm thấy trong Tồn Kho";
+        let totalInvQty = 0;
+        
+        if (invInfo) { 
+            desc = invInfo.desc; 
+            totalInvQty = invInfo.totalQty || 0; 
+            
+            let tempBinsArray = [];
+            invInfo.items.forEach(binObj => {
+                if(binObj.qty > 0) tempBinsArray.push(`${binObj.bin} (${binObj.qty})`);
+            });
+            
+            if(tempBinsArray.length > 0) {
+                primaryBin = invInfo.items[0].bin;
+                binsStr = tempBinsArray.join('\n');
+            } else binsStr = "Hết Hàng / Kệ Trống";
+            
+            if(doDeduct) {
+                let remainingNeed = p.qty;
+                for(let i=0; i < invInfo.items.length; i++) {
+                    let binObj = invInfo.items[i];
+                    if(binObj.qty <= 0) continue; 
+                    let takeQty = Math.min(binObj.qty, remainingNeed);
+                    binObj.qty -= takeQty; remainingNeed -= takeQty;
+                    if(remainingNeed <= 0) break;
+                }
+                invInfo.totalQty -= Math.min(p.qty, totalInvQty); 
+            }
+        }
+        
+        let noteStr = "";
+        if (totalInvQty < p.qty) noteStr = `⚠️ Thiếu hàng (Kho: ${totalInvQty})`;
+        let oldMatValue = oldMatMap[p.part] ? oldMatMap[p.part] : "";
+        processedList.push({ po: po, product: p.part, desc: desc, oldmat: oldMatValue, quantity: p.qty, binsStr: binsStr, primaryBin: primaryBin, note: noteStr });
+    });
+    
+    processedList.sort((a, b) => { if (a.primaryBin !== b.primaryBin) return b.primaryBin.localeCompare(a.primaryBin); return 0; });
+    return processedList;
+}
+
+// SETUP DRAG & DROP
+function setupDragDrop(areaId, inputId) {
+    let el = document.getElementById(areaId); if(!el) return;
+    el.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); });
+    el.addEventListener('dragleave', e => { e.preventDefault(); e.stopPropagation(); });
+    el.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer.files && e.dataTransfer.files.length > 0) { document.getElementById(inputId).files = e.dataTransfer.files; document.getElementById(inputId).dispatchEvent(new Event('change')); } });
+}
+</script>
+
+</body>
+</html>
